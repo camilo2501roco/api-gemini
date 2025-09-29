@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Debate Mundial 2026 </title>
+    <style>
+        body {
+            font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #1e3c72, #2a5298);
+            color: #fff;
+            margin: 0;
+            padding: 20px;
+        }
+
+        h2 {
+            text-align: center;
+            margin-bottom: 15px;
+            font-size: 28px;
+            text-shadow: 2px 2px 5px rgba(0, 0, 0, 0.4);
+        }
+
+        .selectores {
+            margin-bottom: 15px;
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+        }
+
+        .selectores label {
+            font-weight: bold;
+            margin-right: 5px;
+        }
+
+        select {
+            padding: 6px 10px;
+            border-radius: 8px;
+            border: none;
+            font-size: 14px;
+            outline: none;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
+            cursor: pointer;
+        }
+
+        #area-mensajes {
+            background: #f9f9f9;
+            border-radius: 12px;
+            padding: 15px;
+            height: 420px;
+            overflow-y: auto;
+            margin-bottom: 15px;
+            color: #333;
+            box-shadow: inset 0 0 8px rgba(0, 0, 0, 0.2);
+        }
+
+        #area-mensajes::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        #area-mensajes::-webkit-scrollbar-thumb {
+            background: #2a5298;
+            border-radius: 4px;
+        }
+
+        .mensaje {
+            margin-bottom: 14px;
+            padding: 12px;
+            border-radius: 12px;
+            max-width: 75%;
+            box-shadow: 0 3px 6px rgba(0, 0, 0, 0.15);
+            animation: aparecer 0.4s ease;
+        }
+
+        @keyframes aparecer {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .ia1 {
+            background: #d1ecf1;
+            border: 1px solid #0c5460;
+            color: #0c5460;
+            margin-left: auto;
+        }
+
+        .ia2 {
+            background: #f8d7da;
+            border: 1px solid #721c24;
+            color: #721c24;
+            margin-right: auto;
+        }
+
+        .remitente {
+            font-weight: bold;
+            margin-bottom: 5px;
+            font-size: 14px;
+        }
+
+        .botones {
+            display: flex;
+            gap: 12px;
+            justify-content: center;
+            margin-top: 10px;
+        }
+
+        button {
+            background: #ffcc00;
+            color: #000;
+            border: none;
+            padding: 10px 18px;
+            border-radius: 8px;
+            font-size: 15px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+        }
+
+        button:hover {
+            background: #ffdb4d;
+            transform: translateY(-2px);
+        }
+
+        button:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        #mensaje-cargando {
+            display: none;
+            color: #fff;
+            text-align: center;
+            margin-bottom: 10px;
+            font-style: italic;
+        }
+
+        #mensaje-error {
+            display: none;
+            color: #ff4d4d;
+            text-align: center;
+            margin-bottom: 10px;
+            font-weight: bold;
+        }
+    </style>
+</head>
+
+<body>
+    <h2>⚽ Debate IA: ¿Quién ganará el Mundial 2026?</h2>
+
+    <div class="selectores">
+        <div>
+            <label for="pais1">IA 1:</label>
+            <select id="pais1">
+                <option>Argentina</option>
+                <option>Brasil</option>
+                <option>Francia</option>
+                <option>Alemania</option>
+                <option>Colombia</option>
+                <option>Bolivia</option>
+                <option>españa</option>
+                <option>ecuador</option>
+
+
+
+            </select>
+        </div>
+        <div>
+            <label for="pais2">IA 2:</label>
+            <select id="pais2">
+                <option>Brasil</option>
+                <option>Argentina</option>
+                <option>Francia</option>
+                <option>Alemania</option>
+                <option>Colombia</option>
+                <option>Bolivia</option>
+                 <option>españa</option>
+                <option>ecuador</option>
+            </select>
+        </div>
+    </div>
+
+    <div id="area-mensajes"></div>
+    <div id="mensaje-cargando">⚽ Generando respuesta...</div>
+    <div id="mensaje-error"></div>
+
+    <div class="botones">
+        <button id="boton-siguiente">Siguiente</button>
+        <button id="boton-limpiar">Limpiar</button>
+    </div>
+
+    <script>
+
+
+
+     // solo para pruebas locales.
+        const API_KEY = "AIzaSyCTwUWBnsnnNIlMOuHJtq62EJwt-DLiBJc";
+        const URL_API = "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent";
+
+        const areaMensajes = document.getElementById("area-mensajes");
+        const botonSiguiente = document.getElementById("boton-siguiente");
+        const botonLimpiar = document.getElementById("boton-limpiar");
+        const mensajeCargando = document.getElementById("mensaje-cargando");
+        const mensajeError = document.getElementById("mensaje-error");
+        const selectPais1 = document.getElementById("pais1");
+        const selectPais2 = document.getElementById("pais2");
+
+        
+        let turno = 1; // 1 = IA1, 2 = IA2
+        let ultimoMensaje = ""; 
+        let esperando = false; 
+
+  function ocultarError() {
+            mensajeError.style.display = "none";
+            mensajeError.textContent = "";  // esta funcion es para ocultar el mensaje de error en caso de que no se necesite 
+        }
+
+ function mostrarError(texto) {
+            mensajeError.textContent = texto;
+            mensajeError.style.display = "block";  // esta funcion es lo contrario de la anterior
+        }
+
+
+
+
+        // 
+function limpiarChat() {
+  ultimoMensaje = "";
+  turno = 1;
+  areaMensajes.innerHTML = "";
+
+  const msg1 = document.createElement("div");
+  msg1.classList.add("mensaje", "ia1");
+
+  const remitente1 = document.createElement("div");
+  remitente1.classList.add("remitente");
+  remitente1.textContent = "IA 1";
+
+  const contenido1 = document.createElement("div");
+  contenido1.id = "contenido-ia1-inicial";
+  contenido1.textContent = `Defenderé que ${selectPais1.value} será el próximo campeón del Mundial 2026.`;
+
+  msg1.appendChild(remitente1);
+  msg1.appendChild(contenido1);
+
+  const msg2 = document.createElement("div");
+  msg2.classList.add("mensaje", "ia2");
+
+  const remitente2 = document.createElement("div");
+  remitente2.classList.add("remitente");
+  remitente2.textContent = "IA 2";
+
+  const contenido2 = document.createElement("div");
+  contenido2.id = "contenido-ia2-inicial"; 
+  contenido2.textContent = `Yo argumentaré que ${selectPais2.value} tiene más posibilidades de ganar el Mundial 2026.`;
+
+  msg2.appendChild(remitente2);
+  msg2.appendChild(contenido2);
+
+  areaMensajes.appendChild(msg1);
+  areaMensajes.appendChild(msg2);
+
+  ocultarError();
+}
+
+// 🔁 Actualiza los textos iniciales cuando cambian los países
+function actualizarMensajesIniciales() {
+  const c1 = document.getElementById("contenido-ia1-inicial");
+  const c2 = document.getElementById("contenido-ia2-inicial");
+
+  // Solo actualiza si existen (es decir, si sigues en el estado inicial)
+  if (c1) c1.textContent = `Defenderé que ${selectPais1.value} será el próximo campeón del Mundial 2026.`;
+  if (c2) c2.textContent = `Yo argumentaré que ${selectPais2.value} tiene más posibilidades de ganar el Mundial 2026.`;
+}
+
+selectPais1.addEventListener("change", actualizarMensajesIniciales);
+selectPais2.addEventListener("change", actualizarMensajesIniciales);
+
+
+
+
+
+
+        function mostrarCargando(mostrar) {
+            mensajeCargando.style.display = mostrar ? "block" : "none";
+        }
+
+       
+function agregarMensaje(tipo, texto) {
+    const divMensaje = document.createElement("div");
+    divMensaje.classList.add("mensaje", tipo === "ia1" ? "ia1" : "ia2");
+
+    const remitente = document.createElement("div");
+    remitente.classList.add("remitente");
+    remitente.textContent = tipo === "ia1" ? "IA 1" : "IA 2";
+
+    const contenido = document.createElement("div");
+    contenido.textContent = texto; // 
+
+    divMensaje.appendChild(remitente);
+    divMensaje.appendChild(contenido);
+
+    areaMensajes.appendChild(divMensaje);
+    areaMensajes.scrollTop = areaMensajes.scrollHeight;
+}
+
+
+
+
+
+
+
+
+
+
+
+ async function obtenerRespuestaGemini(promptConContexto) {
+            try {
+                const respuesta = await fetch(`${URL_API}?key=${API_KEY}`, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                        contents: [{ parts: [{ text: promptConContexto }] }],
+                        generationConfig: { maxOutputTokens: 200, temperature: 0.8 }
+                    })
+                }); 
+
+                if (!respuesta.ok) {
+                    const errorData = await respuesta.json().catch(() => null);
+                    const msg = errorData?.error?.message || `Error HTTP: ${respuesta.status}`;
+                    throw new Error(msg);
+                }
+
+                const datos = await respuesta.json();
+                // la respuesta puede venir en diferentes campos según versiones; 
+                const texto =
+                    datos?.candidates?.[0]?.content?.parts?.[0]?.text ||
+                    
+                    null;
+
+                if (!texto) {
+                    console.warn("Respuesta recibida (sin texto esperado):", datos);
+                    mostrarError("La API respondió, pero no devolvió texto interpretable.");
+                    return null;
+                }
+
+                return texto.trim();
+            } catch (error) {
+                console.error("Error al obtener respuesta de Gemini:", error);
+                mostrarError(`Error: ${error.message}`);
+                return null;
+            }
+        }
+
+     
+
+
+
+
+
+
+
+        
+        limpiarChat();
+
+        botonSiguiente.addEventListener("click", async () => {
+            if (esperando) return;
+            // Obtener países seleccionados
+            const pais1 = selectPais1.value;
+            const pais2 = selectPais2.value;
+            // Si el usuario seleccionó el mismo país para ambos, avisar 
+            if (pais1 === pais2) {
+                mostrarError("Selecciona países distintos para un debate equilibrado.");
+                return;
+            }
+
+            // prompt 
+            let prompt;
+            if (turno === 1) {
+                prompt = `Eres una IA que defiende a ${pais1} como ganador del Mundial 2026. Responde con argumentos de fútbol, historia y estadísticas en menos de 50 palabras.`;
+            } else {
+                prompt = `Eres otra IA que defiende a ${pais2} como ganador del Mundial 2026. Responde contradiciendo al argumento anterior (si existe), usando argumentos de fútbol, historia y estadísticas en menos de 50 palabras.`;
+            }
+ 
+            // I contexto breve (último mensaje) para coherencia entre turnos
+            const contexto = ultimoMensaje ? `Contexto previo: "${ultimoMensaje}"` : "";
+
+            esperando = true;
+            botonSiguiente.disabled = true;
+            mostrarCargando(true);
+            ocultarError();
+
+            const respuesta = await obtenerRespuestaGemini(`${prompt}\n\n${contexto}`);
+
+            mostrarCargando(false);
+            botonSiguiente.disabled = false;
+            esperando = false;
+
+            if (!respuesta) {
+                // Si hubo error ya mostrado por obtenerRespuestaGemini, no alternamos turno
+                return;
+            }
+
+            // Mostrar y alternar turno
+            if (turno === 1) {
+                agregarMensaje("ia1", respuesta);
+                turno = 2;
+            } else {
+                agregarMensaje("ia2", respuesta);
+                turno = 1;
+            }
+
+            // Guardar como último mensaje para dar contexto al siguiente
+            ultimoMensaje = respuesta;
+        });
+
+        botonLimpiar.addEventListener("click", () => {
+            limpiarChat();
+        });
+
+       
+      
+
+     
+    </script>
+</body>
+
+</html>
